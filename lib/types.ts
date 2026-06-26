@@ -60,6 +60,12 @@ export interface GenLayerDecision {
   flags: string[];
   metadata_update_allowed: boolean;
   decision_hash: string;
+  /** Real GenLayer L1 transaction hash for this estimate (on-chain mode). */
+  tx_hash?: string;
+  /** Network the estimate was scored on (e.g. "studionet"). */
+  network?: string;
+  /** How the decision was produced. */
+  mode?: "onchain" | "simulation";
 }
 
 export interface ScoreResult {

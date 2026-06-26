@@ -68,7 +68,9 @@ export async function scoreWallet(address: string, minted = false, evidenceOverr
     flags: decision.flags,
     evidenceHash: evidenceHash(mergedEvidence),
     metadataUri: "",
-    genLayerTxHash: txHashFromParts(address, lastUpdated, decision.decision_hash),
+    // Real GenLayer L1 tx hash when scored on-chain; deterministic placeholder
+    // only in local simulation mode.
+    genLayerTxHash: decision.tx_hash ?? txHashFromParts(address, lastUpdated, decision.decision_hash),
     reasoningSummary: decision.reasoning_summary,
     lastUpdated,
     minted,

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#8b5cf6"/>
+      <stop offset="55%" stop-color="#6d8bff"/>
+      <stop offset="100%" stop-color="#22d3ee"/>
+    </linearGradient>
+    <radialGradient id="c" cx="50%" cy="42%" r="60%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="70%" stop-color="#a5b4fc"/>
+      <stop offset="100%" stop-color="#22d3ee"/>
+    </radialGradient>
+  </defs>
+  <rect x="3" y="3" width="58" height="58" rx="17" fill="url(#g)"/>
+  <rect x="3" y="3" width="58" height="58" rx="17" fill="none" stroke="rgba(255,255,255,0.25)" stroke-width="1.5"/>
+  <!-- orbit ring -->
+  <ellipse cx="32" cy="32" rx="20" ry="9" fill="none" stroke="#05060f" stroke-width="2.4" opacity="0.55" transform="rotate(-28 32 32)"/>
+  <!-- soul core -->
+  <circle cx="32" cy="31" r="11" fill="url(#c)"/>
+  <circle cx="32" cy="31" r="11" fill="none" stroke="#05060f" stroke-width="2"/>
+  <!-- orbiting node -->
+  <circle cx="49" cy="22" r="3.6" fill="#ffffff"/>
+</svg>

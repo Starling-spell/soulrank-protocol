@@ -7,9 +7,12 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "deploy:genlayer": "node scripts/deploy_genlayer.mjs",
+    "bridge:base": "node scripts/bridge_to_base.mjs"
   },
   "dependencies": {
+    "genlayer-js": "^0.22.1",
     "lucide-react": "^0.468.0",
     "next": "^15.0.0",
     "react": "^18.3.1",
