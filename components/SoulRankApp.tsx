@@ -277,10 +277,24 @@ export default function SoulRankApp() {
         return;
       }
       const accounts = (await window.ethereum.request({ method: "eth_requestAccounts" })) as string[];
+      const connectedAddress = accounts[0];
+      if (!connectedAddress || !isAddressLike(connectedAddress)) {
+        throw new Error("Wallet did not return a valid account.");
+      }
       setConnected(true);
-      await loadWallet(accounts[0]);
-    } catch {
-      setError("Wallet connection was not completed.");
+      setAddress(connectedAddress);
+      setAddressInput(connectedAddress);
+
+      // A connection only establishes wallet ownership. In on-chain mode the
+      // user explicitly starts and signs scoring with the Analyze button.
+      if (!glEnabled) {
+        await loadWallet(connectedAddress);
+      } else {
+        setError("");
+        setActiveTab("home");
+      }
+    } catch (connectError) {
+      setError(connectError instanceof Error ? connectError.message : "Wallet connection was not completed.");
     } finally {
       setLoading(false);
     }
