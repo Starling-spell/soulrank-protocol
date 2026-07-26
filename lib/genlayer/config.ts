@@ -65,7 +65,7 @@ export function getGenLayerConfig(): GenLayerServerConfig {
     chain: CHAINS[chainName],
     contractAddress,
     privateKey,
-    requireOnchain: (process.env.GENLAYER_REQUIRE_ONCHAIN ?? "").trim().toLowerCase() === "true",
+    requireOnchain: true,
     waitStatus: (process.env.GENLAYER_WAIT_STATUS ?? "ACCEPTED").trim().toUpperCase() === "FINALIZED"
       ? "FINALIZED"
       : "ACCEPTED",

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { authorizeRelay, relayAuthError } from "@/lib/api-auth";
 import { getScore } from "@/lib/store";
 import { getBaseMintConfig, mintPassportOnBase } from "@/lib/base/mint";
 import { isAddressLike } from "@/lib/types";
@@ -17,7 +18,11 @@ export async function GET() {
 }
 
 // POST: mint / refresh the soulbound passport on Base for this wallet.
-export async function POST(_request: Request, context: RouteContext) {
+export async function POST(request: Request, context: RouteContext) {
+  if (!authorizeRelay(request)) {
+    const denied = relayAuthError();
+    return NextResponse.json({ error: denied.error }, { status: denied.status });
+  }
   const { address } = await context.params;
   if (!isAddressLike(address)) {
     return NextResponse.json({ error: "Invalid wallet address" }, { status: 400 });

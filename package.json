@@ -8,6 +8,7 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
+    "test": "node --test --experimental-strip-types tests/*.test.ts",
     "deploy:genlayer": "node scripts/deploy_genlayer.mjs",
     "bridge:base": "node scripts/bridge_to_base.mjs"
   },

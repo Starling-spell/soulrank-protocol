@@ -53,17 +53,20 @@ class SoulRankAIScorer(gl.Contract):
     @gl.public.write
     def score_wallet(self, wallet: str, evidence_json: str) -> str:
         if len(evidence_json) > 8192:
-            raise Exception("evidence payload too large")
+            raise gl.vm.UserError("evidence payload too large")
 
-        evidence = json.loads(evidence_json)
+        try:
+            evidence = json.loads(evidence_json)
+        except (ValueError, TypeError):
+            raise gl.vm.UserError("evidence must be valid JSON")
         if not isinstance(evidence, dict):
-            raise Exception("evidence must be a JSON object")
+            raise gl.vm.UserError("evidence must be a JSON object")
 
         wallet_lc = wallet.lower()
         declared = str(evidence.get("wallet", "")).lower()
 
         if declared and declared != wallet_lc:
-            raise Exception("wallet address does not match evidence payload")
+            raise gl.vm.UserError("wallet address does not match evidence payload")
 
         canonical = json.dumps(evidence, sort_keys=True, separators=(",", ":"))
         evidence_hash = self._sha256(canonical)
@@ -144,7 +147,7 @@ class SoulRankAIScorer(gl.Contract):
     def get_score(self, wallet: str) -> str:
         key = wallet.lower()
         if key not in self.latest:
-            raise Exception("no reputation score for this wallet")
+            raise gl.vm.UserError("no reputation score for this wallet")
         return self.latest[key]
 
     @gl.public.view
@@ -159,7 +162,7 @@ class SoulRankAIScorer(gl.Contract):
     def get_attestation(self, wallet: str) -> str:
         key = wallet.lower()
         if key not in self.latest:
-            raise Exception("no reputation score for this wallet")
+            raise gl.vm.UserError("no reputation score for this wallet")
 
         r = json.loads(self.latest[key])
 

@@ -1,6 +1,6 @@
 # SoulRank Protocol
 
-SoulRank Protocol is a working prototype for a decentralized wallet reputation passport: a non-transferable dynamic SBT, weighted reputation scoring, GenLayer-style AI consensus validation, dynamic NFT metadata, wallet dashboard, leaderboard, and developer API.
+SoulRank Protocol is a decentralized wallet reputation passport: a non-transferable dynamic SBT, weighted reputation scoring, real GenLayer AI consensus validation, dynamic NFT metadata, wallet dashboard, leaderboard, and developer API.
 
 ## Features
 
@@ -10,7 +10,9 @@ SoulRank Protocol is a working prototype for a decentralized wallet reputation p
 - Demo IPFS metadata URI generation with optional Pinata support through `PINATA_JWT` and `PINATA_API_URL`.
 - ERC-721-compatible soulbound SBT contract with transfers and approvals disabled.
 - Score registry contract with latest score, history, evidence hash, GenLayer tx hash, timestamp, and validity checks.
-- GenLayer intelligent contract sketch for wallet score review and validator equivalence.
+- GenLayer intelligent contract for wallet score review under validator consensus.
+- Bearer-protected server relay endpoints so public callers cannot spend shared signer funds.
+- Production health endpoint at `/api/health`.
 - Developer API and SDK helpers for score, tier, Sybil risk, and verification checks.
 
 ## Quick Start
@@ -45,4 +47,6 @@ docs                     Architecture and API notes
 
 ## Production Notes
 
-The prototype uses deterministic demo wallet evidence so it can run without API keys. For production, connect `lib/indexer.ts` to chain RPC providers, NFT marketplace APIs, Snapshot, ENS, Gitcoin Passport-compatible attestations, Farcaster or Lens proof sources, and DeFi protocol indexers. The trusted updater should only accept GenLayer-approved score results before calling the SBT metadata update.
+The included indexer currently produces deterministic demonstration evidence. Do not represent this evidence as independently verified production data. Before a mainnet launch, connect `lib/indexer.ts` to chain RPC providers and signed/traceable NFT, governance, identity, and DeFi sources.
+
+Authoritative decisions never fall back to local scoring: configure `GENLAYER_PRIVATE_KEY` and `GENLAYER_CONTRACT_ADDRESS`. Server-funded refresh and Base mint routes are disabled unless `RELAYER_API_SECRET` is configured, and callers must send `Authorization: Bearer <secret>`. Keep this token server-side. Use `/api/health` for deployment readiness checks.
