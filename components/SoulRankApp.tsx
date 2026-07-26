@@ -54,6 +54,31 @@ interface ScoreApiResponse {
   history: Array<Pick<ScoreResult, "score" | "tier" | "sybilRisk" | "confidence" | "evidenceHash" | "genLayerTxHash" | "lastUpdated">>;
 }
 
+interface PreviewApiResponse {
+  wallet: string;
+  walletAgeDays: number;
+  breakdown: ScoreResult["breakdown"];
+  evidenceHash: string;
+  lastIndexedAt: string;
+  error?: string;
+}
+
+async function readJson<T>(response: Response, label: string): Promise<T> {
+  const text = await response.text();
+  if (!response.ok) {
+    let message = `${label} failed (${response.status})`;
+    try {
+      const parsed = JSON.parse(text) as { error?: string };
+      if (parsed.error) message = parsed.error;
+    } catch {
+      if (text.trim()) message = text.trim().slice(0, 240);
+    }
+    throw new Error(message);
+  }
+  if (!text.trim()) throw new Error(`${label} returned an empty response.`);
+  return JSON.parse(text) as T;
+}
+
 const EXPLORERS: Record<string, string> = {
   studionet: "https://explorer-studio.genlayer.com",
   bradbury: "https://explorer-bradbury.genlayer.com"
@@ -119,31 +144,45 @@ export default function SoulRankApp() {
     try {
       const evidenceRes = await fetch(`/api/evidence/${wallet}`);
       if (!evidenceRes.ok) throw new Error("Could not load wallet evidence.");
-      const { evidenceJson } = (await evidenceRes.json()) as { evidenceJson: string };
+      const { evidenceJson } = await readJson<{ evidenceJson: string }>(evidenceRes, "Wallet evidence");
 
       const { txHash, decision, chainName } = await scoreWalletViaWallet(wallet, evidenceJson, setConsensus);
 
-      // Pull the server scaffold for the explanatory breakdown + metadata image,
-      // then override the scored fields with the committed on-chain decision.
-      const [scoreRes, verifyRes] = await Promise.all([fetch(`/api/score/${wallet}`), fetch(`/api/verify/${wallet}`)]);
-      const scorePayload = (await scoreRes.json()) as ScoreApiResponse;
-      const verifyPayload = (await verifyRes.json()) as VerificationResult;
-      const base = scorePayload.score;
+      // Pull display-only breakdown data. This endpoint never submits another
+      // transaction with a shared server signer.
+      const previewRes = await fetch(`/api/preview/${wallet}`);
+      const preview = await readJson<PreviewApiResponse>(previewRes, "Wallet preview");
+      const lastUpdated = new Date().toISOString();
 
       const merged: ScoreResult = {
-        ...base,
+        wallet,
         score: Number(decision.final_score),
         tier: decision.tier as ScoreResult["tier"],
         sybilRisk: decision.sybil_risk as ScoreResult["sybilRisk"],
         confidence: Number(decision.confidence),
-        badges: (decision.badges as string[]) ?? base.badges,
-        flags: (decision.flags as string[]) ?? base.flags,
-        reasoningSummary: String(decision.reasoning_summary ?? base.reasoningSummary),
+        walletAgeDays: preview.walletAgeDays,
+        breakdown: preview.breakdown,
+        badges: (decision.badges as string[]) ?? [],
+        flags: (decision.flags as string[]) ?? [],
+        evidenceHash: preview.evidenceHash,
+        metadataUri: `/api/metadata/${wallet}`,
         genLayerTxHash: txHash,
+        reasoningSummary: String(decision.reasoning_summary ?? ""),
+        lastUpdated,
+        minted: false,
+        tokenId: BigInt(wallet.toLowerCase()).toString(),
         decision: {
-          ...base.decision,
-          ...(decision as Record<string, unknown>),
+          approved: Boolean(decision.approved),
+          wallet: String(decision.wallet ?? wallet),
           final_score: Number(decision.final_score),
+          tier: decision.tier as ScoreResult["tier"],
+          sybil_risk: decision.sybil_risk as ScoreResult["sybilRisk"],
+          confidence: Number(decision.confidence),
+          reasoning_summary: String(decision.reasoning_summary ?? ""),
+          badges: Array.isArray(decision.badges) ? decision.badges.map(String) : [],
+          flags: Array.isArray(decision.flags) ? decision.flags.map(String) : [],
+          metadata_update_allowed: Boolean(decision.metadata_update_allowed),
+          decision_hash: String(decision.decision_hash ?? ""),
           tx_hash: txHash,
           network: chainName,
           mode: "onchain"
@@ -153,8 +192,19 @@ export default function SoulRankApp() {
       setAddress(wallet);
       setAddressInput(wallet);
       setScore(merged);
-      setHistory(scorePayload.history);
-      setVerification(verifyPayload);
+      setHistory([]);
+      setVerification({
+        wallet,
+        valid: false,
+        minted: false,
+        tier: merged.tier,
+        score: merged.score,
+        sybilRisk: merged.sybilRisk,
+        tokenId: merged.tokenId,
+        metadataUri: merged.metadataUri,
+        evidenceHash: merged.evidenceHash,
+        lastUpdated
+      });
       setActiveTab("dashboard");
     } catch (e) {
       const friendly = describeGenLayerError(e);
@@ -284,8 +334,12 @@ export default function SoulRankApp() {
   }
 
   useEffect(() => {
-    void loadWallet(DEMO_ADDRESS);
-    void loadLeaderboard();
+    // In on-chain mode, do not trigger server-funded scoring just by loading
+    // the page. The user explicitly starts and signs the estimate.
+    if (!glEnabled) {
+      void loadWallet(DEMO_ADDRESS);
+      void loadLeaderboard();
+    }
     fetch(`/api/mint/base/${DEMO_ADDRESS}`)
       .then((r) => r.json())
       .then((d: { enabled: boolean; chainName?: string }) => setBaseMint({ enabled: d.enabled, chainName: d.chainName }))
